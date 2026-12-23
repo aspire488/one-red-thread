@@ -1,0 +1,8 @@
+node_modules/
+.vite/
+*.log
+submission/one-red-thread.mp4
+.vercel
+
+.vercel
+.env*
