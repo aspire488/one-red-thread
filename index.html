@@ -36,8 +36,9 @@ THE SOFTWARE.
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   nav { position: fixed; right: 20px; bottom: 18px; display: flex; gap: 4px; opacity: 0; transition: opacity .3s; }
   nav[hidden] { display: none; }
-  body.ready nav { opacity: .55; } body.ready nav:hover, body.ready nav:focus-within { opacity: 1; }
-  button { font: 500 14px/1 Georgia, "Times New Roman", serif; color: #f3e6cf; background: none; border: 0; padding: 15px 12px; cursor: pointer; }
+  body.ready nav { opacity: .85; } body.ready nav:hover, body.ready nav:focus-within { opacity: 1; }
+  button { font: 500 14px/1 Georgia, "Times New Roman", serif; color: #f3e6cf; background: none; border: 0; padding: 17px 12px; cursor: pointer; text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, .8); }
+  body.still nav { opacity: 1; } .still #replay { background: #a3121b; border-radius: 6px; padding: 17px 20px; }
   button:hover { text-decoration: underline dashed #e0333a 1.5px; text-underline-offset: 6px; }
   button:focus-visible { outline: 2px dashed #e0333a; outline-offset: -4px; }
   #error { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: #f3e6cf; font: 18px/1.5 Georgia, serif; }
@@ -45,7 +46,7 @@ THE SOFTWARE.
 </style>
 </head>
 <body>
-<canvas role="img" aria-label="A red thread spells 404, unravels, and knits a woollen Santa Claus on a quilted snowy hill beneath an embroidery-hoop moon."></canvas>
+<canvas role="img" aria-label="A penguin searches for Santa, a reindeer sleigh drops a ball of red yarn, and the thread spells 404, unravels and knits a woollen Santa Claus beneath an embroidery-hoop moon."></canvas>
 <nav aria-label="Playback"><button id="replay" type="button">Replay</button><button id="sound" type="button" aria-pressed="false">Sound off</button></nav>
 <p id="error" hidden>This piece needs WebGL 2. Please open it in a current version of Chrome, Edge or Firefox with hardware acceleration on.</p>
 <script type="module" src="/src/main.js"></script>

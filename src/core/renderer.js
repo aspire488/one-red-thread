@@ -5,8 +5,8 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 const VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 const DEPTH = "uniform sampler2D tDepth; uniform float uNear, uFar; float vz(vec2 u){ float d = textureLod(tDepth, u, 0.0).r; return uNear * uFar / (uFar - d * (uFar - uNear)); }";
 
-/** Quality tiers: resolution cap, lens samples, occlusion, MSAA. */
-export const TIERS = [{ px: 0.75, taps: 12, ao: 0, msaa: 0 }, { px: 1, taps: 20, ao: 1, msaa: 2 }, { px: 1.5, taps: 36, ao: 1, msaa: 4 }];
+/** Quality tiers: pixel budget in megapixels (so a dense phone and a large monitor both stay sharp), lens samples, occlusion, MSAA. */
+export const TIERS = [{ mp: 1.2, taps: 12, ao: 0, msaa: 2 }, { mp: matchMedia("(pointer: coarse)").matches ? 1.7 : 3.7, taps: 20, ao: 1, msaa: 2 }, { mp: 8.3, taps: 36, ao: 1, msaa: 4 }];
 
 export class Renderer {
   constructor(canvas) {
@@ -24,9 +24,9 @@ export class Renderer {
         gl_FragColor = vec4(vec3(pow(clamp(1.0 - o / 14.0 * 2.1, 0.0, 1.0), 1.3)), 1.0); }`);
     this.lens = quad({ tC: { value: null }, tAO: { value: null }, tDepth: { value: null }, uNear: { value: 0 }, uFar: { value: 0 }, uRes: { value: new THREE.Vector2() }, uFocus: { value: 6 }, uAp: { value: 1 }, uUseAO: { value: 1 } }, `#define TAPS 36
       varying vec2 vUv; ${DEPTH} uniform sampler2D tC, tAO; uniform vec2 uRes; uniform float uFocus, uAp, uUseAO;
-      float coc(float z){ float c = (z - uFocus) / z * uAp; return clamp(sign(c) * max(0.0, abs(c) - 0.045 * uAp), -1.0, 0.75) * uRes.y * 0.0135; }
+      float coc(float z){ float c = (z - uFocus) / z * uAp; return clamp(sign(c) * max(0.0, abs(c) - 0.045 * uAp), -1.0, 0.75) * min(uRes.x, uRes.y) * 0.0135; }
       vec3 col(vec2 u, float z){ vec3 c = min(textureLod(tC, u, 0.0).rgb, vec3(9.0)); if (uUseAO > 0.5 && z < 14.0) { float s = 0.0, w = 0.0; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) { vec2 q = u + vec2(float(x), float(y)) * 1.9 / uRes; float k = exp(-abs(vz(q) - z) * 14.0) + 0.001; s += textureLod(tAO, q, 0.0).r * k; w += k; } float a = s / w; c *= mix(vec3(a), vec3(1.0), clamp(c * 0.35, 0.0, 0.5)); } return c; }
-      void main(){ float z = vz(vUv), c0 = coc(z); vec3 s = col(vUv, z); float w = 1.0; float rmax = max(abs(c0), uRes.y * 0.0135 * 0.75 * step(0.3, uAp)); float a0 = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) * 6.283;
+      void main(){ float z = vz(vUv), c0 = coc(z); vec3 s = col(vUv, z); float w = 1.0; float rmax = max(abs(c0), min(uRes.x, uRes.y) * 0.0135 * 0.75 * step(0.3, uAp)); float a0 = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) * 6.283;
         float lod = clamp(log2(rmax * 0.42), 0.0, 2.2); // each tap reads a prefiltered patch, so small lights blur smoothly
         if (rmax > 0.6) for (int i = 0; i < TAPS; i++) { float r = sqrt((float(i) + 0.5) / float(TAPS)) * rmax, a = a0 + float(i) * 2.39996; vec2 u = vUv + vec2(cos(a), sin(a)) * r / uRes; float zz = vz(u), c = coc(zz);
           float reach = zz > z ? min(abs(c), abs(c0)) : abs(c); float k = smoothstep(r - 1.0, r + 1.0, reach); if (k > 0.0) { vec3 q = min(textureLod(tC, u, lod).rgb, vec3(2.0)); float g = k * (1.0 + dot(q, vec3(0.3)) * 0.3); s += q * g; w += g; } }
@@ -42,7 +42,7 @@ export class Renderer {
   }
   setTier(i) { if (i === this.tier) return; this.tier = i; const t = TIERS[i]; this.lens.material.fragmentShader = this.lens.material.fragmentShader.replace(/#define TAPS \d+/, `#define TAPS ${t.taps}`); this.lens.material.needsUpdate = true; if (this.w) this.resize(this.w, this.h); }
   resize(w, h) {
-    this.w = w; this.h = h; const t = TIERS[this.tier], pr = this.forcePx ?? Math.min(window.devicePixelRatio || 1, t.px, Math.sqrt((2560 * 1440) / (w * h)));
+    this.w = w; this.h = h; const t = TIERS[this.tier], pr = this.forcePx ?? Math.min(window.devicePixelRatio || 1, Math.sqrt((t.mp * 1e6) / (w * h)));
     this.gl.setPixelRatio(pr); this.gl.setSize(w, h, false); const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr)); this.release();
     const half = { type: THREE.HalfFloatType, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter };
     this.rtScene = new THREE.WebGLRenderTarget(W, H, { ...half, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, samples: t.msaa }); this.rtScene.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);

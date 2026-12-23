@@ -170,7 +170,7 @@ export class Santa {
     this.arms[1].place(pick(V(1.05, 1.44, 0.02), L, V(1.27, 1.36, 0.3)).lerp(V(1.2, 1.56, 0.14), up), pick(V(1.2, 1.04, 0.28), L, V(0.9, 1.22, 0.84 + belly)).lerp(V(1.5, 2.02, 0.4), up));
     // both palms under the present: a dip when he catches it, then arms out towards the viewer
     const hold = pose.hold, c = this.carry.set(0, 1.0 + pose.dip, 1.42 + pose.offer * 0.3);
-    if (hold > 0) this.arms.forEach((a) => a.place(a.pts[2].clone().lerp(V(a.s * 1.02, 1.28 + pose.dip * 0.5, 0.5), hold), a.pts[3].clone().lerp(V(a.s * 0.4, c.y - 0.15, c.z - 0.34), hold)));
+    if (hold > 0) this.arms.forEach((a) => a.place(a.pts[2].clone().lerp(V(a.s * 0.92, 1.3 + pose.dip * 0.5, 0.42), hold), a.pts[3].clone().lerp(V(a.s * 0.4, c.y - 0.15, c.z - 0.34), hold)));
     this.arms.forEach((a, i) => {
       if (last) a.knit.update(); a.hand.position.copy(a.end); a.hand.quaternion.setFromUnitVectors(V(0, 1, 0), i ? a.dir.clone().lerp(V(-0.9, 0.06, 0.3), clamp(L)).normalize() : a.dir);
       if (i === 0) a.hand.rotateZ(-wave * 0.22 - R * 0.1); else a.hand.rotateY(L * 0.35 * (1 - hold)); if (hold > 0) a.hand.quaternion.slerp(HAND.setFromUnitVectors(V(0, 1, 0), V(-a.s * 0.14, 0.04, 1).normalize()), hold);

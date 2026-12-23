@@ -10,7 +10,7 @@ const resample = (pts, n = N) => new THREE.CatmullRomCurve3(pts.map((p) => V(...
 
 // Both words are single, uninterrupted strokes.
 const four = (o) => [[0.6, -0.14], [0.62, 0.3], [0.62, 0.8], [0.58, 1.14], [0.42, 0.92], [0.2, 0.62], [0.02, 0.42], [0.1, 0.34], [0.5, 0.35], [0.95, 0.36]].map(([x, y]) => [x + o, y]);
-const S404 = [[-1.9, -0.2], [-0.8, -0.38], [0.1, -0.4], [0.5, -0.32], ...four(0), [1.2, 0.3], [1.34, 0.06], [1.62, -0.12], [1.92, 0.06], [2.03, 0.5], [1.91, 0.95], [1.63, 1.13], [1.36, 0.93], [1.26, 0.5], [1.36, 0.06], [1.64, -0.14], [2.05, -0.32], [2.5, -0.4], [2.7, -0.3], ...four(2.2), [3.6, 0.3], [4.4, -0.05], [5.2, -0.3]];
+const S404 = [[-1.0, -0.12], [-0.8, -0.36], [0.1, -0.4], [0.5, -0.32], ...four(0), [1.2, 0.3], [1.34, 0.06], [1.62, -0.12], [1.92, 0.06], [2.03, 0.5], [1.91, 0.95], [1.63, 1.13], [1.36, 0.93], [1.26, 0.5], [1.36, 0.06], [1.64, -0.14], [2.05, -0.32], [2.5, -0.4], [2.7, -0.3], ...four(2.2)];
 const FOUND = [[-0.75, 0.16], [-0.35, 0.02], [0, 0.32], [0.24, 0.98], [0.2, 1.36], [0.03, 1.36], [-0.02, 0.9], [0.0, 0.1], [-0.02, -0.5], [0.12, -0.58], [0.2, -0.25], [0.12, 0.02], [0.34, 0.1], [0.62, 0.42], [0.88, 0.55], [0.66, 0.5], [0.56, 0.24], [0.7, 0.0], [0.95, 0.06], [1.02, 0.34], [0.88, 0.54], [1.1, 0.46], [1.32, 0.55], [1.29, 0.18], [1.42, -0.01], [1.62, 0.12], [1.74, 0.54], [1.73, 0.12], [1.86, 0.0], [2.02, 0.16], [2.12, 0.54], [2.13, 0.02], [2.2, 0.34], [2.4, 0.55], [2.56, 0.42], [2.57, 0.1], [2.7, 0.0], [2.9, 0.16], [3.1, 0.46], [3.35, 0.55], [3.12, 0.52], [2.96, 0.24], [3.1, 0.0], [3.34, 0.1], [3.46, 0.5], [3.5, 1.4], [3.5, 0.3], [3.62, 0.0], [3.9, 0.12]];
 
 /** One continuous red thread that is, in turn: a lost error code, the yarn that knits Santa, and the word "found". */
@@ -22,13 +22,13 @@ export class RedThread {
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(this.nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     this.mat = textile(new THREE.MeshStandardMaterial({ color: 0xd8141b, emissive: 0xc00a10, emissiveIntensity: 0.15, roughness: 0.85, map: tex.roving.shade, normalMap: tex.roving.normal, normalScale: new THREE.Vector2(1, 1) }), { fuzz: 0.8 });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.castShadow = true;
-    this.lost = resample(S404).map((p) => V((p.x - 1.63) * 0.92, p.y * 0.92 + 1.5, 1.9)); this.word = resample(FOUND);
+    this.lost = resample([[BALL.x, BALL.y + 0.3, BALL.z], [2.12, 0.95, 1.1], [2.16, 1.4, 1.55], [1.95, 1.74, 1.85], ...S404.map(([x, y]) => [(x - 1.63) * 0.92, y * 0.92 + 1.5, 1.9]).reverse()]); /* pulled out of the ball; 404 reads the same drawn backwards */ this.word = resample(FOUND);
     this.pts = this.lost.map((p) => p.clone()); this.tmp = V(0, 0, 0);
   }
   /** Loose yarn from the ball, winding up around Santa to the row being knitted. */
-  #knitting(k, reveal, t, out) {
+  #knitting(k, reveal, t, out, ball) {
     const top = Math.min(reveal, 3.35), a0 = 0.35;
-    if (k < a0) { const u = k / a0, s = u * u * (3 - 2 * u); out.set(lerp(BALL.x, 1.35, s), 0, lerp(BALL.z, 0.55, s)); const x = out.x + Math.sin(u * 9) * 0.12 * Math.sin(u * 3.14); out.x = x; out.z += Math.sin(u * 7 + 1) * 0.2 * Math.sin(u * 3.14); out.y = Math.max(groundY(out.x, out.z) + 0.035, lerp(BALL.y + 0.3, 0.05, smooth(0, 0.18, u))) + smooth(0.55, 1, u) * Math.max(0.1, top - 0.5) * 0.6; return; }
+    if (k < a0) { const u = k / a0, s = u * u * (3 - 2 * u); out.set(lerp(ball.x, 1.35, s), 0, lerp(BALL.z, 0.55, s)); const x = out.x + Math.sin(u * 9) * 0.12 * Math.sin(u * 3.14); out.x = x; out.z += Math.sin(u * 7 + 1) * 0.2 * Math.sin(u * 3.14); out.y = Math.max(groundY(out.x, out.z) + 0.035, lerp(0.66 * ball.left, 0.05, smooth(0, 0.18, u))) + smooth(0.55, 1, u) * Math.max(0.1, top - 0.5) * 0.6; return; }
     const u = (k - a0) / (1 - a0), a = 1.2 + u * (2 + t * 2.4), /* anchored on the ball side, so the loose end never crosses his face */ y = lerp(Math.max(0.12, top - 0.2), top, u), r = lerp(1.5, Math.max(y > 2.05 ? 0.62 : bodyR(Math.max(0.45, y)) + 0.1, 0.12), smooth(0, 0.9, u));
     out.set(Math.sin(a) * r, y + Math.sin(a * 2 + t * 3) * 0.02, Math.cos(a) * r); if (u < 0.12) out.lerp(V(1.35, Math.max(0.1, top - 0.5) * 0.6 + 0.05, 0.55), 1 - u / 0.12);
   }
@@ -47,17 +47,16 @@ export class RedThread {
     out.y = Math.max(groundY(out.x, out.z) + 0.04, 0.06 + lift * (k * 1.15 + 0.16 * Math.sin(a * 2 + t * Math.PI * 2)) - (1 - D) * 0.2);
   }
   update(t, s) {
-    // s: {draw, unravel, reveal, write, grip, place}
+    // s: {draw, ball, unravel, reveal, write, grip, place, ribbon, dance, hidden}
     const P = this.pts, q = this.tmp;
     for (let i = 0; i <= N; i++) {
       const k = i / N;
       if (s.write > 0) { this.#written(k, s.grip, s.place, t, P[i]); if (s.ribbon > 0) { const m = smooth(0, 1, clamp(s.ribbon * 1.6 - k * 0.6)); this.#ribbon(k, t, s.dance, q); P[i].lerp(q, m); P[i].z += Math.sin(m * Math.PI) * 0.7; } continue; }
-      P[i].copy(this.lost[i]); P[i].y += Math.sin(t * 1.4 + k * 14) * 0.008;
+      P[i].copy(this.lost[i]); P[i].x += (s.ball.x - BALL.x) * (1 - smooth(0, 0.1, k)); P[i].y += Math.sin(t * 1.4 + k * 14) * 0.008;
       const m = smooth(0, 1, clamp(s.unravel * 2.1 - (1 - k) * 1.1));
-      if (m > 0) { this.#knitting(k, s.reveal, t, q); P[i].lerp(q, m); const w = Math.sin(m * Math.PI); P[i].x += Math.sin(k * 23 + t * 3) * 0.22 * w; P[i].y += Math.cos(k * 19 + t * 2.4) * 0.26 * w; P[i].z += Math.sin(k * 15) * 0.4 * w; }
+      if (m > 0) { this.#knitting(k, s.reveal, t, q, s.ball); P[i].lerp(q, m); const w = Math.sin(m * Math.PI); P[i].x += Math.sin(k * 23 + t * 3) * 0.22 * w; P[i].y += Math.cos(k * 19 + t * 2.4) * 0.26 * w; P[i].z += Math.sin(k * 15) * 0.4 * w; }
     }
     const shown = s.write > 0 ? s.write : s.draw; this.geo.setDrawRange(0, Math.floor(N * clamp(shown)) * RAD * 6); this.mesh.visible = shown > 0.004 && !s.hidden;
-    this.tip = P[Math.min(N, Math.floor(N * clamp(shown)))];
     this.#skin(s.write > 0 ? 0.021 : 0.026);
   }
   #skin(r) {

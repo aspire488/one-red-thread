@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { sweep, curve, merge, paint, V } from "../core/geo.js";
+import { sweep, curve, merge, V } from "../core/geo.js";
 import { rng, noise2, smooth, lerp } from "../core/util.js";
 import { U, textile, cloneRep } from "../core/materials.js";
 
@@ -204,24 +204,24 @@ function props(mats, tex) {
   }
   // felt parcels
   const felt = (c) => textile(new M({ color: c, roughness: 0.95, normalMap: tex.felt.normal, map: tex.felt.shade, normalScale: new THREE.Vector2(0.8, 0.8) }), { fuzz: 0.7 }), rib = felt(0xf3e3c4), brassy = felt(0xd79a34);
-  const gift = (x, z, w, h, d, ry, c, rc, dy = 0) => {
-    const g = new THREE.Group(); g.position.set(x, groundY(x, z) + h / 2 - 0.02 + dy, z); g.rotation.y = ry; G.add(g); add(new RoundedBoxGeometry(w, h, d, 5, 0.045), felt(c), g);
+  const gift = (x, z, w, h, d, ry, c, rc) => {
+    const g = new THREE.Group(); g.position.set(x, groundY(x, z) + h / 2 - 0.02, z); g.rotation.y = ry; G.add(g); add(new RoundedBoxGeometry(w, h, d, 5, 0.045), felt(c), g);
     add(new RoundedBoxGeometry(w + 0.018, h + 0.018, 0.1, 4, 0.02), rc, g); add(new RoundedBoxGeometry(0.1, h + 0.018, d + 0.018, 4, 0.02), rc, g);
     for (const s of [-1, 1]) { const l = add(sweep(curve([[0, 0, 0], [s * 0.12, 0.12, 0.02], [s * 0.23, 0.1, 0], [s * 0.2, 0.02, -0.02], [0, 0, 0]], 22), 0.045, 8, { flat: 0.3, up: V(0, 0, 1) }), rc, g); l.position.y = h / 2 + 0.02; }
-    add(new THREE.SphereGeometry(0.045, 16, 12), rc, g).position.y = h / 2 + 0.04; hops.push({ g, y: g.position.y, ry, on: dy > 0 ? 0 : -1 });
+    add(new THREE.SphereGeometry(0.045, 16, 12), rc, g).position.y = h / 2 + 0.04; hops.push({ g, y: g.position.y, ry });
   };
-  gift(-1.95, 0.35, 0.74, 0.56, 0.62, 0.35, 0x1f5a4c, rib); gift(-1.72, 1.12, 0.44, 0.34, 0.44, -0.3, 0xa3151d, brassy); gift(-2.02, 0.38, 0.42, 0.34, 0.4, -0.2, 0x27406f, brassy, 0.56);
-  const dance = (beat, D, tuck = 0) => { // tuck pushes the needles into the ball, clear of the terminal
-    for (const { n, home, axis } of needles) n.position.copy(home).addScaledVector(axis, tuck);
-    const at = hops.map((h, i) => Math.pow(Math.abs(Math.sin((beat + (h.on < 0 ? i * 0.5 : 0.25)) * Math.PI)), 1.4) * (h.on < 0 ? 0.16 : 0.2) * D);
-    hops.forEach((h, i) => { h.g.position.y = h.y + at[i] + (h.on >= 0 ? at[h.on] : 0); h.g.rotation.set(0, h.ry + Math.sin(beat * Math.PI + i) * 0.22 * D, Math.sin(beat * Math.PI + i * 2) * 0.07 * D); h.g.scale.y = 1 + (at[i] - 0.08 * D) * 0.5; });
+  gift(-1.95, 0.35, 0.74, 0.56, 0.62, 0.35, 0x1f5a4c, rib); gift(-1.72, 1.12, 0.44, 0.34, 0.44, -0.3, 0xa3151d, brassy); // the one Santa opens sits on top: gift.js
+  const dance = (beat, D, work = 0) => { // work: the needles click away while he is being knitted
+    needles.forEach(({ n, home, axis }, i) => n.position.copy(home).addScaledVector(axis, -0.3 * work * (0.5 + 0.5 * Math.sin(beat * Math.PI * 4 + i * Math.PI))));
+    const at = hops.map((h, i) => Math.pow(Math.abs(Math.sin((beat + i * 0.5) * Math.PI)), 1.4) * 0.16 * D);
+    hops.forEach((h, i) => { h.g.position.y = h.y + at[i]; h.g.rotation.set(0, h.ry + Math.sin(beat * Math.PI + i) * 0.22 * D, Math.sin(beat * Math.PI + i * 2) * 0.07 * D); h.g.scale.y = 1 + (at[i] - 0.08 * D) * 0.5; });
     ball.position.y = Math.abs(Math.sin((beat + 0.5) * Math.PI)) * 0.2 * D; ball.position.x = Math.sin(beat * Math.PI) * 0.07 * D;
   };
-  return { group: G, dance };
+  return { group: G, ball, dance };
 }
 
 export function buildWorld(mats, tex, snowCount) {
   mats.brassWorld = new M({ color: 0xe0a23c, metalness: 1, roughness: 0.25 });
   const g = new THREE.Group(), s = snow(snowCount), wood = trees(tex), toys = props(mats, tex); g.add(sky(tex), stars(), aurora(), hoop(mats, tex), ground(tex), wood.group, toys.group, s);
-  return { group: g, snow: s, dance: (beat, D, tuck) => { wood.dance(beat, D); toys.dance(beat, D, tuck); } };
+  return { group: g, snow: s, ball: toys.ball, dance: (beat, D, work) => { wood.dance(beat, D); toys.dance(beat, D, work); } };
 }

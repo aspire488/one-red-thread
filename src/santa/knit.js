@@ -2,17 +2,18 @@ import * as THREE from "three";
 import { sweep, merge, curve, V } from "../core/geo.js";
 import { rng } from "../core/util.js";
 
+const N = matchMedia("(pointer: coarse)").matches ? 4 : 6; // sides and segments per strand: phones show a stitch only a few pixels wide
 /** One stockinette stitch: two leaning plump strands forming a V, in a unit cell. */
 function stitchGeometry() {
   const leg = (s) => sweep(
-    curve([[0.03 * s, -0.78, -0.16], [0.17 * s, -0.32, 0.17], [0.33 * s, 0.24, 0.2], [0.4 * s, 0.74, -0.14]], 6),
-    (t) => 0.13 + 0.125 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.8)), 6, { up: V(0, 0, 1), twist: s * 1.1, uvU: 1, uvV: 0.3 });
+    curve([[0.03 * s, -0.78, -0.16], [0.17 * s, -0.32, 0.17], [0.33 * s, 0.24, 0.2], [0.4 * s, 0.74, -0.14]], N),
+    (t) => 0.13 + 0.125 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.8)), N, { up: V(0, 0, 1), twist: s * 1.1, uvU: 1, uvV: 0.3 });
   return merge([leg(-1), leg(1)]);
 }
 /** A few stray fibres; per-instance randomised in the vertex shader. */
 function hairGeometry() {
   const r = rng(7), pos = [], idx = [], along = [];
-  for (let h = 0; h < 3; h++) {
+  for (let h = 0; h < (N < 6 ? 1 : 3); h++) {
     let p = V(r() - 0.5, r() - 0.5, 0.25), d = V(r() - 0.5, r() - 0.5, 0.8).normalize(); const c = V(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9), b = pos.length / 3;
     for (let i = 0; i <= 5; i++) { for (const s of [-1, 1]) { pos.push(p.x + s * 0.022, p.y + s * 0.012, p.z); along.push(i / 5); } if (i < 5) { const k = b + i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } d.addScaledVector(c, 0.45).normalize(); p = p.clone().addScaledVector(d, 0.23); }
   }
